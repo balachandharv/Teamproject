@@ -30,7 +30,7 @@ const Donor = ({ onDonate }) => {
         return differenceInTime / (1000 * 3600 * 24);
     };
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
         setMessage('');
 
@@ -50,29 +50,54 @@ const Donor = ({ onDonate }) => {
         if (formData.lastDonationDate) {
             const daysSince = calculateDaysSinceLastDonation(formData.lastDonationDate);
             if (daysSince < 90) {
-                setMessage('You are not eligible to donate now');
+                setMessage('You are not eligible to donate now (Last donation was within 90 days)');
                 setMessageType('error');
                 return;
             }
         }
 
-        // If all validations pass
-        if (onDonate) {
-            onDonate(formData);
+        // If all validations pass, send to backend
+        try {
+            const response = await fetch('http://localhost:8080/api/donors/register', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    fullName: formData.fullName,
+                    age: Number(formData.age),
+                    bloodGroup: formData.bloodGroup,
+                    weight: Number(formData.weight),
+                    lastDonationDate: formData.lastDonationDate ? formData.lastDonationDate : null,
+                    phone: formData.phone
+                }),
+            });
+
+            if (response.ok) {
+                if (onDonate) {
+                    onDonate(formData);
+                }
+                setMessage('Donor registered successfully');
+                setMessageType('success');
+
+                // Reset form
+                setFormData({
+                    fullName: '',
+                    age: '',
+                    bloodGroup: '',
+                    weight: '',
+                    lastDonationDate: '',
+                    phone: ''
+                });
+            } else {
+                setMessage('Donor registration failed');
+                setMessageType('error');
+            }
+        } catch (error) {
+            console.error('Error submitting donor registration:', error);
+            setMessage('Network error. Please try again.');
+            setMessageType('error');
         }
-
-        setMessage('Donor registered successfully');
-        setMessageType('success');
-
-        // Reset form (optional)
-        setFormData({
-            fullName: '',
-            age: '',
-            bloodGroup: '',
-            weight: '',
-            lastDonationDate: '',
-            phone: ''
-        });
     };
 
     return (

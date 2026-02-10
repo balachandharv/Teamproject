@@ -4,20 +4,43 @@ import { Link, useNavigate } from 'react-router-dom';
 const Login = () => {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
+    const [isAdmin, setIsAdmin] = useState(false);
+    const [error, setError] = useState('');
     const navigate = useNavigate();
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
-        console.log('Login attempt:', { email, password });
-        // Add actual login logic here
-        navigate('/home');
+        try {
+            const response = await fetch('http://localhost:8080/api/users/login', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ email, password }),
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                console.log('Login successful:', data);
+                // navigate('/home', { state: { user: data } }); 
+                navigate('/home');
+            } else {
+                alert('Invalid email or password');
+            }
+        } catch (error) {
+            console.error('Error during login:', error);
+            alert('Login failed. Please try again.');
+        }
     };
 
     return (
         <div className="auth-container">
             <div className="glass-card">
-                <h2>Welcome Back</h2>
-                <p className="subtitle">Sign in to continue</p>
+                <h2>{isAdmin ? 'Admin Login' : 'Welcome Back'}</h2>
+                <p className="subtitle">{isAdmin ? 'Enter admin credentials' : 'Sign in to continue'}</p>
+
+                {error && <div className="error-message" style={{ color: '#ff6b6b', marginBottom: '1rem', textAlign: 'center' }}>{error}</div>}
+
                 <form onSubmit={handleSubmit}>
                     <div className="input-group">
                         <label htmlFor="email">Email</label>
@@ -44,7 +67,19 @@ const Login = () => {
                     <button type="submit" className="auth-btn">Sign In</button>
                 </form>
                 <p className="footer-text">
-                    Don't have an account? <Link to="/signup">Sign Up</Link>
+                    {isAdmin ? (
+                        <span onClick={() => setIsAdmin(false)} style={{ cursor: 'pointer', color: '#fff', textDecoration: 'underline' }}>
+                            Back to User Login
+                        </span>
+                    ) : (
+                        <>
+                            Don't have an account? <Link to="/signup">Sign Up</Link>
+                            <br />
+                            <span onClick={() => setIsAdmin(true)} style={{ cursor: 'pointer', display: 'block', marginTop: '10px', opacity: 0.8 }}>
+                                Login as Admin
+                            </span>
+                        </>
+                    )}
                 </p>
             </div>
         </div>
